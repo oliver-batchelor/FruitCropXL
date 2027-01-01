@@ -5,7 +5,7 @@ import numpy as np
 import pytest
 from mcp import ClientSession, StdioServerParameters
 from mcp.client.stdio import stdio_client
-from fruitcropxl_mcp import plant as plants
+from fruitcropxl_mcp import model, plant as plants
 
 axes = [f'Axis{i}ID' for i in range(2, 10)]
 
@@ -71,3 +71,8 @@ def test_model_builds_the_plant(vine: Path, tmp_path: Path):
   assert all(line['given'] == line['built'] and line['off_mm_most'] < 1 for line in match.values()), match
   area, leaves, carbon = plant['values'][0]
   assert leaves == 60 and area == pytest.approx(60 * 60e-4, rel=.05) and carbon > 0
+
+def test_a_crash_is_reported(tmp_path: Path, monkeypatch: pytest.MonkeyPatch):
+  monkeypatch.setattr(model, 'runs', tmp_path)
+  ended = model.start('crash', 'HGU.cane.20', 2, None, {'simulation_time.START_YEAR': 2090}, False, 2).wait(60)
+  assert ended['state'] == 'failed' and 'IndexOutOfBoundsException' in ended['error']

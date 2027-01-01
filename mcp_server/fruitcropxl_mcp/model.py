@@ -1,5 +1,5 @@
 """Runs FruitCropXL without a screen, each run in a folder of its own, so the repository's scenarios and outputs stay untouched."""
-import json, os, shutil, signal, subprocess, time
+import atexit, json, os, shutil, signal, subprocess, time
 from dataclasses import dataclass
 from pathlib import Path
 import pandas as pd
@@ -12,6 +12,7 @@ groimp = Path(os.environ.get('FRUITCROPXL_GROIMP', default_groimp))
 runs = Path(os.environ.get('FRUITCROPXL_RUNS', repository / 'mcp_server/runs'))
 memory = os.environ.get('FRUITCROPXL_MEMORY', '8g')
 option_file = 'model.options.run.json'
+crash = 'Unexpected Exception'  # GroIMP logs this and then stays up, doing nothing
 running: dict[str, subprocess.Popen] = {}
 
 @dataclass(frozen=True)
@@ -37,19 +38,25 @@ class Run:
     job = running.get(self.name)
     progress = self.output / 'run-progress.csv'
     steps = pd.read_csv(progress) if progress.exists() else None
-    ended = 'Ending the model execution' in self.log.read_text(errors='replace')[-4000:]
+    log = self.log.read_text(errors='replace')
+    ended = 'Ending the model execution' in log[-4000:]
     state = 'running' if job is not None and job.poll() is None else 'finished' if ended else 'failed'
     result = {'run': self.name, 'state': state, 'steps_wanted': self.steps, 'steps_done': int((steps.stage == 'step_complete').sum()) if steps is not None else 0,
               'tables': sorted(p.stem for p in self.output.glob('*.csv')) if self.output.exists() else []}
     if state == 'failed':
-      result['end_of_log'] = self.log.read_text(errors='replace')[-3000:]
+      result['error'] = log[log.index(crash):][:1500] if crash in log else log[-3000:]
     return result
 
   def wait(self, seconds: float) -> dict:
-    job = running.get(self.name)
-    if job is not None:
-      try: job.wait(seconds)
-      except subprocess.TimeoutExpired: pass
+    """Waits for the run to end, and ends it when the model has crashed."""
+    job, until = running.get(self.name), time.monotonic() + seconds
+    while job is not None and job.poll() is None:
+      if crash in self.log.read_text(errors='replace'):
+        end(job)
+      elif time.monotonic() >= until:
+        break
+      else:
+        time.sleep(.5)
     return self.status()
 
   def compare(self) -> dict:
@@ -124,9 +131,18 @@ def start(name: str, scenario: str, steps: int, plant: Path | None, changes: dic
     running[name] = subprocess.Popen([*command, str(repository / 'Scripts/project.gs')], stdout=log, stderr=subprocess.STDOUT, env=os.environ | {'HOME': str(home)}, start_new_session=True)
   return run
 
+def end(job: subprocess.Popen) -> None:
+  os.killpg(job.pid, signal.SIGTERM)
+  job.wait(20)
+
 def stop(name: str) -> dict:
   job = running.get(name)
   if job is not None and job.poll() is None:
-    os.killpg(job.pid, signal.SIGTERM)
-    job.wait(20)
+    end(job)
   return Run(name).status()
+
+@atexit.register
+def stop_all() -> None:
+  for job in running.values():
+    if job.poll() is None:
+      end(job)
