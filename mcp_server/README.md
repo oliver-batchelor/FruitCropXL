@@ -50,6 +50,6 @@ One row for each place where an organ starts, in cm: x along the row, y to its l
 | `age` | days; `-1` lets the model guess from the rank, taking every shoot to have as many leaves as the scenario's `MAX_PHYTOMER_NUM` |
 | `area` | optional, `LeafBODY` only: measured one-sided blade area in cm². The blade keeps its length and takes the width that gives this area. Without it every blade has the proportions of the species' template |
 
-A piece of an axis runs to the next row of its axis, so an axis ends with a row that is only a place. What grows from an axis hangs at the **end** of its parent piece: give it the piece that ends at its node. Pieces longer than 20 cm or turning by more than 70° aren't joined.
+A piece of an axis runs to the next row of its axis, so an axis ends with a row that is only a place. What grows from an axis hangs at the **end** of its parent piece: give it the piece that ends at its node. A piece longer than 20 cm, or turning by more than 70° from the one before, isn't joined to its axis but hung on it as a side piece: on the trunk that puts it out of place, elsewhere not.
 
 `planting_system.rowOrientation` is the compass bearing of x minus 90. The scene itself is a mirror image (north is -y), of the sun and the plants alike, so plant files need no mirroring; `compare` allows for it.

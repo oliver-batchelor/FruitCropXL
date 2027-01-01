@@ -44,8 +44,13 @@ def problems(table: pd.DataFrame) -> list[str]:
   ahead = part[[f'{a}_end' for a in place]].values - part[place].values
   length = np.linalg.norm(ahead, axis=1)
   axis = is_axis(part.organ_type)
-  note(part[axis & (length > longest_piece)], f'piece of an axis longer than {longest_piece} cm')
+  trunk = axis & (part.order == 1)  # past these limits a piece is hung on as a side piece: still in its place, but for the trunk's
+  note(part[trunk & (length > longest_piece)], f'piece of the trunk longer than {longest_piece:.0f} cm')
   note(part[length == 0], 'organ without length')
+  way = part.assign(**dict(zip(('dx', 'dy', 'dz'), (ahead / np.maximum(length, 1e-9)[:, None]).T)))[trunk]
+  joint = way.merge(way[['id', 'parent', 'organ_id', 'dx', 'dy', 'dz']], left_on=['id', 'organ_id'], right_on=['parent', 'organ_id'], suffixes=('_before', ''))
+  straight = (joint[['dx', 'dy', 'dz']].values * joint[['dx_before', 'dy_before', 'dz_before']].values).sum(1)
+  note(joint[straight < np.cos(np.radians(sharpest_turn))].drop(columns='id_before'), f'piece of the trunk that turns by more than {sharpest_turn:.0f} degrees from the one before it')
   parent = table.set_index('id')
   known = table[table.parent.isin(table.id)]
   carrier = parent.loc[known.parent]

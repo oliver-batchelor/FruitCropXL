@@ -49,8 +49,9 @@ def vine(tmp_path: Path) -> Path:
 def test_problems_are_found(vine: Path):
   table = plants.read(vine)
   assert plants.problems(table) == []
-  shoot = table.index[table.organ_type == 'Shoot'][3]
-  assert any('longer than' in p for p in plants.problems(table.assign(z=table.z.where(table.index != shoot, 400))))
+  shoot, trunk = (table.index[table.organ_type == kind][3] for kind in ('Shoot', 'Trunk'))
+  assert any('longer than' in p for p in plants.problems(table.assign(z=table.z.where(table.index != trunk, 400))))
+  assert any('turns by more' in p for p in plants.problems(table.assign(x=table.x.where(table.index != trunk, 90))))
   assert any('no row' in p for p in plants.problems(table.assign(parent=table.parent.where(table.index != shoot, 99999))))
   assert any('no axis or organ' in p for p in plants.problems(table.assign(organ_type=table.organ_type.where(table.index != shoot, 'Tendril'))))
 
