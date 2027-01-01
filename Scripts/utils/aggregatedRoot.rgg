@@ -208,6 +208,8 @@ import static archReader.*;
 	String organType;
 	int segment = 0;		
 	double age;
+	/** Measured blade area (m2) of a LeafBODY row; 0 = not given, the leaf template sets it. */
+	double area;
 	
 	double x;
 	double y;
@@ -305,6 +307,7 @@ import static archReader.*;
 		
 		if(hasHeader("length"))      length = getDouble("length")* coordinateScale;
 		if(hasHeader("diameter"))    diameter = getDouble("diameter")* coordinateScale;
+		if(hasHeader("area"))        area = getDouble("area")* coordinateScale * coordinateScale;
 		if(hasHeader("gridsize"))    {
 				soilGridSize = getDouble("gridsize")* coordinateScale;
 				//println("gridsize " + soilGridSize);
@@ -453,6 +456,7 @@ class XNode implements Serializable {
     int axis8ID;
     int axis9ID;
     double age;
+    double area;
     int apChild = 0;  //branching childs
     int order;
     String organType;
@@ -487,6 +491,7 @@ class XNode implements Serializable {
         this.axis8ID = r.axis8ID;
         this.axis9ID = r.axis9ID;
         this.age = r.age;
+        this.area = r.area;
         this.diameter = r.diameter;
         this.length = (float) r.length;
         this.start = new Point3d(r.x, r.y, r.z);

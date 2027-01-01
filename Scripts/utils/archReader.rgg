@@ -371,6 +371,7 @@ class TreeFactory extends OrganFactoryBase {
 				 dbgRecordCreate(N, "LeafBODY");
 				Leaf o = new Leaf();
 				o.initiate_pi(pi, N.length, N.diameter).fromXNode(N);
+				if(N.area > 0) { o.fitToArea(N.area); }
 				//if(N.organType.contains("Rosette")) if (printFlag) { println("RosetteLeafBODY: length: " + N.length); }
 				return o;
 				}

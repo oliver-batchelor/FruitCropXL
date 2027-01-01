@@ -1,0 +1,21 @@
+[workspace]
+name = "fruitcropxl-mcp"
+channels = ["conda-forge"]
+platforms = ["linux-64"]
+
+[dependencies]
+python = ">=3.12"
+mcp = ">=1.20,<2"
+numpy = "*"
+pandas = "*"
+scipy = "*"
+squashfs-tools = "*"
+pytest = "*"
+
+[activation.env]
+PYTHONPATH = "$PIXI_PROJECT_ROOT"
+
+[tasks]
+fetch-groimp = "python -m fruitcropxl_mcp.fetch_groimp"
+serve = "python -m fruitcropxl_mcp.server"
+test = "pytest -q tests"

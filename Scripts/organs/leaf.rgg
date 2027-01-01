@@ -540,6 +540,24 @@ public module Leaf extends PhotosynthateOrgan
 	
 	
 	/**
+	 * Widens or narrows the blade until it has a measured area, keeping its length, and
+	 * sets biomass, carbon and nitrogen for that area. For plants digitised with leaf areas.
+	 *
+	 * @param measured The one-sided blade area (m2).
+	 */
+	void fitToArea(double measured)
+	{
+		for (int i = 0; i < 8; i++) {
+			width = width * measured / area;
+			area = calcLeafPolygonArea(length, width, fid);
+		}
+		lwRatio = length/width;
+		diameter = width;
+		biomass = area*density;
+		this.initCN_content(this.biomass);
+	}
+
+	/**
 	 * Initializes the leaf parameters and sets up the leaf object with the provided plant identifier,
 	 * length, and diameter. This method calculates the dimensions, biomass, carbon, and nitrogen
 	 * content of the leaf, as well as water potential and other physiological properties.
